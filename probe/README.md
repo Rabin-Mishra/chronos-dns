@@ -8,13 +8,20 @@ app_port: 8000
 pinned: false
 ---
 
-# Chronos DNS Probe Node
+# Chronos-DNS Probe
 
-An automated, cloud-native distributed measurement fabric for empirical analysis of DNS-over-HTTPS (DoH) and DNS-over-TLS (DoT) deployment, latency, and cryptographic compliance across global internet environments.
+The measurement probe of [Chronos-DNS](https://github.com/Rabin-Mishra/chronos-dns), an open-source tool that compares the latency, reliability and TLS certificate health of plaintext DNS, DNS-over-TLS (DoT) and DNS-over-HTTPS (DoH) across six public resolvers.
 
-This node is running as a Docker Space on Hugging Face.
+This directory is deployed on its own as a Hugging Face Docker Space. Every 30 seconds the probe measures each resolver over all three transports and stores the results in PostgreSQL.
 
-### Live Telemetry & Research Links
+| Endpoint | Purpose |
+|---|---|
+| `GET /` | Service information |
+| `GET /health` | Health check |
+| `GET /metrics` | Prometheus metrics |
+| `POST /ingest` | Accepts measurements from other probes |
 
-* 📊 **Grafana Public Dashboard:** [vividcanoe17.grafana.net/.../99f58789d9c845b9a5844e01ff150b2e](https://vividcanoe17.grafana.net/public-dashboards/99f58789d9c845b9a5844e01ff150b2e)
-* 📄 **Research Paper (Zenodo):** [zenodo.org/records/20729609](https://zenodo.org/records/20729609)
+Set `DATABASE_URL` as a Space secret (SQLite is used if it is not set).
+
+- 📄 Preprint: [doi.org/10.5281/zenodo.20729609](https://doi.org/10.5281/zenodo.20729609)
+- 💻 Full project, architecture and results: [github.com/Rabin-Mishra/chronos-dns](https://github.com/Rabin-Mishra/chronos-dns)
