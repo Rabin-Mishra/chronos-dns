@@ -64,11 +64,8 @@
         port: '22'
         proto: tcp
 
-    - name: Allow HTTPS for Cloudflare Tunnel
-      ufw:
-        rule: allow
-        port: '443'
-        proto: tcp
+    # No inbound 443 rule: Cloudflare Tunnel (cloudflared) only makes outbound
+    # connections to Cloudflare's edge, which the default allow-outgoing policy covers.
 
     - name: Enable UFW
       ufw:

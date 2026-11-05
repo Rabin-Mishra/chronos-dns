@@ -54,6 +54,8 @@ Where:
 
 For legacy DNS over UDP, $T_{TCP\_connect}$ and $T_{TLS\_handshake}$ are $0$. For DoT and DoH, these connection establishment phases add significant overhead, especially during cold starts.
 
+Prior measurement studies have quantified this cost. Böttger et al. [4] found that DoH's additional latency is dominated by connection setup and is largely amortized when connections are reused. Hounsel et al. [3] found that DoT and DoH generally increase query response times relative to plaintext DNS, while their effect on page load times depends on network conditions.
+
 ### 1.3 Research Contributions of the Chronos-DNS Project
 To analyze these latency factors at scale, researchers require empirical, multi-region datasets. **Chronos-DNS** is a proof-of-concept that automates this collection from a single-node probe deployed on AWS EC2 and a Hugging Face Space. It runs continuously on low-cost instances, tracking:
 - End-to-end query response latency ($T_{total}$) and isolated TLS handshake durations ($T_{TLS\_handshake}$).
@@ -551,5 +553,5 @@ For future research, this framework can be expanded to:
 ## 8. References
 1. **RFC 8484**: "DNS Queries over HTTPS (DoH)", IETF, 2018.
 2. **RFC 7858**: "Specification for DNS over Transport Layer Security (DoT)", IETF, 2016.
-3. **CAIDA Internet Measurement Group**: "Longitudinal Studies on DNS Privacy Adoption", 2024.
-4. **RIPE NCC Atlas Program**: "Analyzing Cryptographic Handshake Performance across Global Edge Nodes", IEEE Communications, 2023.
+3. **Hounsel et al.**: "Comparing the Effects of DNS, DoT, and DoH on Web Performance", The Web Conference (WWW), 2020. arXiv:1907.08089.
+4. **Böttger et al.**: "An Empirical Study of the Cost of DNS-over-HTTPS", ACM Internet Measurement Conference (IMC), 2019. arXiv:1909.06192.

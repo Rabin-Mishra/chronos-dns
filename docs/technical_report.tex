@@ -185,7 +185,7 @@ Where:
     \item $\mathbf{T_{\text{\textbf{crypto\_processing}}}}$: Captures the computational processing overhead incurred during encryption at the client and subsequent decryption at the resolver; this factor is largely dictated by CPU capabilities and cryptographic cipher choices.
 \end{itemize}
 
-For legacy DNS over UDP, both $\mathbf{T_{\text{\textbf{TCP\_connect}}}}$ and $\mathbf{T_{\text{\textbf{TLS\_handshake}}}}$ are zero. For encrypted protocols (DoT and DoH), these connection-establishment phases introduce non-trivial latency penalties; this is particularly pronounced during cold-start operations where session reuse is not active.
+For legacy DNS over UDP, both $\mathbf{T_{\text{\textbf{TCP\_connect}}}}$ and $\mathbf{T_{\text{\textbf{TLS\_handshake}}}}$ are zero. For encrypted protocols (DoT and DoH), these connection-establishment phases introduce non-trivial latency penalties; this is particularly pronounced during cold-start operations where session reuse is not active. Prior measurement studies have quantified this cost: B\"{o}ttger et al.~\cite{bottger2019} found that DoH's additional latency is dominated by connection setup and is largely amortized when connections are reused, and Hounsel et al.~\cite{hounsel2020} found that DoT and DoH generally increase query response times relative to plaintext DNS, while their effect on page load times depends on network conditions.
 
 \subsection{Research Contributions of the Chronos-DNS Project}
 To analyze these multi-dimensional latency profiles at scale, empirical, multi-region datasets are paramount. \textbf{Chronos-DNS} is a proof-of-concept that automates telemetry collection from a single-node probe deployed on AWS EC2 and a Hugging Face Space. The system executes continuously on resource-constrained instances, tracking:
@@ -471,8 +471,10 @@ In this study, we presented Chronos-DNS: a proof-of-concept telemetry probe (a s
 IETF RFC 8484, ``DNS Queries over HTTPS (DoH)'', 2018.
 \bibitem{rfc7858}
 IETF RFC 7858, ``Specification for DNS over Transport Layer Security (DoT)'', 2016.
-\bibitem{caida}
-CAIDA Internet Measurement Group, ``Longitudinal Studies on DNS Privacy Adoption'', 2024.
+\bibitem{hounsel2020}
+A.~Hounsel \emph{et al.}, ``Comparing the Effects of DNS, DoT, and DoH on Web Performance'', in \emph{Proc. The Web Conference (WWW)}, 2020. arXiv:1907.08089.
+\bibitem{bottger2019}
+T.~B\"{o}ttger \emph{et al.}, ``An Empirical Study of the Cost of DNS-over-HTTPS'', in \emph{Proc. ACM Internet Measurement Conference (IMC)}, 2019. arXiv:1909.06192.
 \end{thebibliography}
 
 \end{document}
