@@ -83,7 +83,8 @@ jobs:
     name: Deploy to AWS EC2
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # Skipped unless the repository variable DEPLOY_ENABLED is 'true' (e.g. while the EC2 instance is off)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
 
     steps:
     - name: Checkout Code
