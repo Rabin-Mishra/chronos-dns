@@ -1,6 +1,6 @@
 # Chronos-DNS System Architecture 🌐
 
-This document details the technical architecture, data flows, network topology, and CI/CD operations of the Chronos-DNS distributed measurement fabric.
+This document details the technical architecture, data flows, network topology, and CI/CD operations of Chronos-DNS, a proof-of-concept measurement probe: a single-node probe deployed on AWS EC2 and a Hugging Face Space.
 
 ---
 
@@ -35,7 +35,7 @@ sequenceDiagram
 ```
 
 ### Flow Breakdown:
-1. **Target Loading**: The probe loads targets dynamically from [targets.json](file:///home/rabin/Documents/MEXT_WIDE/chronos-dns/probe/targets.json).
+1. **Target Loading**: The probe loads targets dynamically from [targets.json](../probe/targets.json).
 2. **Concurrent Inquiries**: Using `asyncio.gather`, the engine runs parallel measurement tasks to prevent slower endpoints from blocking faster ones:
     - **Standard DNS**: Uses `dnspython` udp query wrapper to measure standard unencrypted latency on UDP port 53.
     - **DNS-over-HTTPS (DoH)**: Utilizes `httpx` async client to send DNS wireformat payloads over HTTP POST requests on port 443, capturing server response times, HTTP statuses, and calculating network-to-TLS latency delta.
@@ -47,7 +47,7 @@ sequenceDiagram
 
 ## 2. Network Topology
 
-To maintain a secure infrastructure footprint, the probe node runs with **zero open inbound firewall ports**. Traffic flows securely using Cloudflare Tunnels.
+To maintain a secure infrastructure footprint, Application ports are not exposed on EC2; SSH is open for CI deployment. Dashboard traffic flows through a Cloudflare Tunnel.
 
 ```
 +-----------------------------------------------------------------------------------+
@@ -90,7 +90,7 @@ To maintain a secure infrastructure footprint, the probe node runs with **zero o
 ```
 
 ### Components & Security Boundaries:
-- **Zero Inbound Architecture**: AWS Security Groups only allow outbound connections. The `cloudflared` daemon creates multiple secure TCP pools to the closest Cloudflare edge nodes, routing Grafana web access securely without opening port 3000 or 80 to the public internet.
+- **Restricted Ingress**: Application ports are not exposed on EC2; SSH is open for CI deployment (the AWS Security Group allows inbound TCP 22 only). The `cloudflared` daemon creates multiple secure TCP pools to the closest Cloudflare edge nodes, routing Grafana web access securely without opening port 3000 or 80 to the public internet.
 - **Docker Isolation**: All telemetry probe operations, Prometheus metrics databases, Grafana dashboards, and OS resource exporters (`node-exporter`) reside in decoupled Docker bridged networks.
 
 ---
@@ -129,11 +129,9 @@ GitHub Actions handles automated validation and continuous deployment to ensure 
 
 ---
 
-## 4. Alignment with WIDE Project Research
+## 4. Research Objectives
 
-The **WIDE Project** (Widely Integrated Distributed Environment) runs foundational research for the global Internet, operating the **M Root DNS Server** and maintaining the **MAWI** network traffic archives. 
-
-Chronos-DNS aligns directly with WIDE's core objectives by demonstrating:
+Chronos-DNS is intended to support the following measurement objectives:
 1. **Adoption Profiling**: Measuring what portion of DNS clients successfully transition to modern encrypted protocols (DoH and DoT).
 2. **Performance Characterization**: Empirically measuring TLS handshake latencies to determine if cryptographic negotiations introduce unacceptable latency overheads in various geographical cloud regions.
 3. **Security Auditing**: Actively tracking certificate renewal velocities and remaining certificate lifespans to detect configuration errors before they cause resolver outages.

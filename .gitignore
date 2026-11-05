@@ -34,3 +34,8 @@ Thumbs.db
 
 # Docker
 *.log
+
+# Local data, databases and tool caches
+*.db
+data/
+.ruff_cache/

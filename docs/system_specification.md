@@ -3,14 +3,14 @@
 **Author:** Rabin Mishra  
 **Volume:** Vol. 1, No. 2  
 **Date:** June 2026  
-**Document Classification:** Graduate Research Proposal & System Specification (MEXT Scholarship, WIDE Project Alignment)
+**Document Classification:** Proof-of-Concept System Specification
 
 ---
 
 ## Abstract
 The Domain Name System (DNS) is undergoing a major security transition from unencrypted UDP queries on port 53 to cryptographically secured transport protocols: DNS-over-HTTPS (DoH, RFC 8484) and DNS-over-TLS (DoT, RFC 7858). While encryption prevents passive eavesdropping and path manipulation, it introduces transport-layer and cryptographic handshake overheads that alter latency profiles, reliability, and state lifespans. 
 
-This document provides a comprehensive technical specification of **Chronos-DNS**, an automated, cloud-native distributed measurement fabric designed to continuously collect, store, and visualize metrics from legacy and encrypted resolver endpoints. We detail the system's architecture, data flows, API specifications, and MLOps deployment workflow that enables continuous, serverless, and zero-cost hosting using Hugging Face Spaces, Neon PostgreSQL, and Grafana Cloud.
+This document provides a comprehensive technical specification of **Chronos-DNS**, a proof-of-concept measurement probe (a single-node probe deployed on AWS EC2 and a Hugging Face Space) designed to continuously collect, store, and visualize metrics from legacy and encrypted resolver endpoints. We detail the system's architecture, data flows, API specifications, and CI/CD deployment workflow that enables continuous, serverless, and zero-cost hosting using Hugging Face Spaces, Neon PostgreSQL, and Grafana Cloud.
 
 ---
 
@@ -27,7 +27,7 @@ graph TD
     Targets[targets.json] -->|Ingests Targets| Probe[FastAPI Telemetry Probe<br>Hugging Face Space]
     Uptime[UptimeRobot<br>Keep-Alive Daemon] -->|Pings /health every 5m| Probe
     
-    subgraph Probe_Engine [Measurement Fabric]
+    subgraph Probe_Engine [Measurement Probe]
         Probe -->|Plain DNS UDP 53| Resolvers[Target DNS Resolvers]
         Probe -->|DoH HTTPS 443| Resolvers
         Probe -->|DoT TCP 853| Resolvers
@@ -47,7 +47,7 @@ graph TD
 ```
 
 ### 1.2 Technology Stack
-* **Infrastructure**: Terraform (AWS EC2, VPC, S3 state backend, DynamoDB state lock)
+* **Infrastructure**: Terraform (AWS EC2, VPC, S3 state backend with S3 native lockfile `use_lockfile = true`)
 * **Configuration Management**: Ansible (Ubuntu OS hardening, Docker installation, Cloudflare Tunnel configuration)
 * **Measurement Engine**: Python 3.12, FastAPI, `dnspython`, `httpx`, `SQLAlchemy`
 * **Containerization**: Docker, Docker Compose
@@ -161,7 +161,7 @@ The database engine maps telemetry records to Neon PostgreSQL using the followin
 
 ## 3. Zero-Trust Ingress Security & Cloudflare Tunnels
 
-To protect the production host node (AWS EC2 / HF Space) against external exploits, we enforce a **zero-inbound network perimeter**. All inbound ports (including FastAPI's port `8000`, Prometheus's `9090`, and Grafana's `3000`) are blocked from public ingress exposure.
+To protect the production host node (AWS EC2 / HF Space) against external exploits, we restrict ingress: application ports (FastAPI's `8000`, Prometheus's `9090`, Grafana's `3000`) are not exposed on EC2; SSH (TCP 22) is open for CI deployment.
 
 ```
                   +-----------------------------------+
@@ -191,13 +191,13 @@ To protect the production host node (AWS EC2 / HF Space) against external exploi
 ```
 
 ### Security Controls Enforced:
-1. **No Inbound Firewall Ports**: The system runs outbound-only connection proxies. The `cloudflared` daemon creates secure, multiplexed virtual links to Cloudflare edge locations on TCP/UDP port 443.
-2. **Host Hardening**: A strict default-deny firewall (`UFW`) blocks all inbound traffic. SSH ingress is rate-limited and secured via `fail2ban`.
+1. **Restricted Ingress**: Application ports are not exposed on EC2; SSH is open for CI deployment. Dashboard access uses an outbound-only tunnel. The `cloudflared` daemon creates secure, multiplexed virtual links to Cloudflare edge locations on TCP/UDP port 443.
+2. **Host Hardening**: A strict default-deny firewall (`UFW`) blocks inbound traffic by default. SSH ingress is rate-limited and secured via `fail2ban`.
 3. **Database Isolation**: The Neon database only accepts TLS-encrypted traffic (`sslmode=require`) from the probe node's IP.
 
 ---
 
-## 4. GitOps & MLOps CI/CD Workflow
+## 4. GitOps & CI/CD Workflow
 
 The engineering lifecycle of the project is entirely automated, ensuring that changes to the core code are validated, tested, and pushed securely.
 
@@ -227,7 +227,7 @@ flowchart TD
 
 The Grafana Cloud dashboard connects directly to the serverless Neon PostgreSQL database instance. To support highly interactive, multi-dimensional charts, we bypassed standard dashboard indexing limitations by leveraging custom SQL pivoting and formatting queries.
 
-Below are the exact production-ready queries used to populate the telemetry panels:
+Below are the exact proof-of-concept queries used to populate the telemetry panels:
 
 ### Panel 1: Average Latency Over Time (ms)
 * **Visualization Type**: **Time series**

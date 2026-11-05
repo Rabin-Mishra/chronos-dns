@@ -5,7 +5,6 @@ Unit and integration tests for the Chronos-DNS probe.
 import pytest
 import tempfile
 import os
-import json
 import shutil
 import httpx
 from unittest.mock import patch, MagicMock, AsyncMock

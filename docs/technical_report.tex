@@ -59,10 +59,10 @@
 % ==============================================================================
 \begin{document}
 
-\title{Design and Empirical Evaluation of a Distributed, Zero-Trust Architecture for Long-Term DNS Security and Performance Auditing}
+\title{Design and Empirical Evaluation of a Single-Node, Proof-of-Concept Probe for Long-Term DNS Security and Performance Auditing}
 
 \author{Rabin Mishra\\
-\small{Graduate Research Proposal \& System Specification}
+\small{Technical Report \& System Specification}
 }
 
 \markboth{Technical Specification Report,~Vol.~1, No.~1, June~2026}%
@@ -71,7 +71,7 @@
 \IEEEtitleabstractindextext{%
 \begin{abstract}
 \hfill \\
-The global Internet is currently undergoing a critical security transition from legacy, unencrypted Domain Name System (DNS) query resolution over UDP/TCP port 53 to cryptographically secured transport protocols: DNS-over-HTTPS (DoH, RFC 8484) and DNS-over-TLS (DoT, RFC 7858). While encryption prevents passive eavesdropping and query manipulation, it introduces transport-layer and cryptographic handshake overheads that alter latency profiles, connection state lifespans, and reliability. This paper presents \textbf{Chronos-DNS}, a production-ready, cloud-native distributed measurement fabric designed to continuously collect, store, and visualize metrics from standard and encrypted resolver end-points. We detail the engineering lifecycle of this system, demonstrating how asynchronous network polling, relational telemetry persistence, zero-trust network topology (via Cloudflare Tunnels), and containerized git-driven CI/CD deployment work in unison to provide high-resolution, empirical datasets. Our proof-of-concept deployment on AWS EC2, monitored via Prometheus and Grafana, validates that DoT and DoH protocols present distinct performance trade-offs, making this measurement framework highly relevant to long-term internet engineering research, such as that conducted by the WIDE Project, CAIDA, and RIPE NCC.
+The global Internet is currently undergoing a critical security transition from legacy, unencrypted Domain Name System (DNS) query resolution over UDP/TCP port 53 to cryptographically secured transport protocols: DNS-over-HTTPS (DoH, RFC 8484) and DNS-over-TLS (DoT, RFC 7858). While encryption prevents passive eavesdropping and query manipulation, it introduces transport-layer and cryptographic handshake overheads that alter latency profiles, connection state lifespans, and reliability. This paper presents \textbf{Chronos-DNS}, a proof-of-concept, cloud-native measurement probe (a single-node probe deployed on AWS EC2 and a Hugging Face Space) designed to continuously collect, store, and visualize metrics from standard and encrypted resolver end-points. We detail the engineering lifecycle of this system, demonstrating how asynchronous network polling, relational telemetry persistence, zero-trust network topology (via Cloudflare Tunnels), and containerized git-driven CI/CD deployment work in unison to provide high-resolution, empirical datasets. Our proof-of-concept deployment on AWS EC2, monitored via Prometheus and Grafana, validates that DoT and DoH protocols present distinct performance trade-offs, making this measurement framework highly relevant to long-term internet engineering research, such as that conducted by CAIDA and RIPE NCC.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -81,7 +81,7 @@ The global Internet is currently undergoing a critical security transition from 
 \textbf{Core Protocols} & \textbf{Measurement Systems} & \textbf{Operations \& Methodology} \\
 \midrule
 Domain Name System & Asynchronous Concurrency & GitOps \\
-DNS-over-HTTPS (DoH) & Telemetry Architecture & MLOps \\
+DNS-over-HTTPS (DoH) & Telemetry Architecture & CI/CD \\
 DNS-over-TLS (DoT) & Zero-Trust Networks & Internet Measurement \\
 \bottomrule
 \end{tabular}
@@ -188,14 +188,14 @@ Where:
 For legacy DNS over UDP, both $\mathbf{T_{\text{\textbf{TCP\_connect}}}}$ and $\mathbf{T_{\text{\textbf{TLS\_handshake}}}}$ are zero. For encrypted protocols (DoT and DoH), these connection-establishment phases introduce non-trivial latency penalties; this is particularly pronounced during cold-start operations where session reuse is not active.
 
 \subsection{Research Contributions of the Chronos-DNS Project}
-To analyze these multi-dimensional latency profiles at scale, empirical, multi-region datasets are paramount. \textbf{Chronos-DNS} realizes a distributed, high-fidelity measurement fabric designed to automate telemetry collection across disparate networks. The system executes continuously on resource-constrained edge nodes, tracking:
+To analyze these multi-dimensional latency profiles at scale, empirical, multi-region datasets are paramount. \textbf{Chronos-DNS} is a proof-of-concept that automates telemetry collection from a single-node probe deployed on AWS EC2 and a Hugging Face Space. The system executes continuously on resource-constrained instances, tracking:
 \begin{itemize}
     \item End-to-end lookup latency ($\mathbf{T_{\text{\textbf{total}}}}$) alongside isolated TLS handshake durations ($\mathbf{T_{\text{\textbf{TLS\_handshake}}}}$).
     \item Real-time transaction success rates, classifying failures into structured error domains: TCP connection timeouts, TLS handshake negotiation failures, and anomalous HTTP status codes.
     \item Cryptographic certificate lifecycles, monitoring certificate rotation velocity and expiration thresholds for public resolver endpoints.
 \end{itemize}
 
-This infrastructure provides a robust, scalable paradigm for research syndicates (such as the WIDE Project, CAIDA, and RIPE NCC) to evaluate global DNS security trends, diagnose routing anomalies, and audit cryptographic compliance.
+This proof-of-concept is a starting point for measurement efforts (such as those of CAIDA and RIPE NCC) to evaluate global DNS security trends, diagnose routing anomalies, and audit cryptographic compliance.
 
 % ==============================================================================
 % Section 2: System Architecture
@@ -240,7 +240,7 @@ Figure 2 delineates the structural orchestration and data pipelines of the Chron
 
 \subsection{Component Selection and Rationale}
 \subsubsection{Asynchronous Telemetry Ingest Core (Python, FastAPI, and Asyncio)}
-Simulating high-frequency DNS transactions across numerous public resolvers necessitates a highly concurrent, non-blocking polling engine. Standard thread-based scheduling models introduce operating system context-switching overhead; this performance degradation compromises the precision of round-trip time measurements. Chronos-DNS mitigates this bottleneck by utilizing Python's asynchronous event loop (\texttt{asyncio}). By leveraging non-blocking socket operations, a single execution thread concurrently manages hundreds of TCP and TLS connections. The FastAPI framework exposes low-latency endpoints, facilitating integration with metrics collectors and configuration agents.
+Simulating high-frequency DNS transactions across numerous public resolvers necessitates a highly concurrent, non-blocking polling engine. Standard thread-based scheduling models introduce operating system context-switching overhead; this performance degradation compromises the precision of round-trip time measurements. Chronos-DNS mitigates this bottleneck by utilizing Python's asynchronous event loop (\texttt{asyncio}). By leveraging non-blocking socket operations, a single execution thread runs all 18 concurrent checks per cycle (6 resolvers $\times$ 3 protocols). The FastAPI framework exposes low-latency endpoints, facilitating integration with metrics collectors and configuration agents.
 
 \subsubsection{Serverless Relational Analytics Store (PostgreSQL on Neon)}
 Although non-relational databases accommodate semi-structured telemetry, they lack the relational algebra support required for multi-dimensional analytical queries. Chronos-DNS employs a serverless PostgreSQL instance hosted on Neon. This enables researchers to perform complex joins and window functions: analyzing correlation matrices between round-trip times, certificate expiration windows, and protocol error profiles. The serverless nature of the database dynamically scales compute capacity in response to ingestion spikes, optimizing resource consumption during quiet intervals.
@@ -249,13 +249,13 @@ Although non-relational databases accommodate semi-structured telemetry, they la
 Prometheus operates as a pull-based time-series database, periodically scraping the probe's \texttt{/metrics} endpoint. Grafana interfaces with both the time-series repository and the relational database, rendering analytical dashboards: such as latency distribution heatmaps and certificate validation warnings. This dual-source visualization strategy isolates operational monitoring from raw data queries, preventing CPU starvation on the PostgreSQL analytics engine.
 
 \subsubsection{Zero-Trust Ingress Protection (Cloudflare Tunnels)}
-Securing production nodes against external exploits is critical. Traditional architectures expose services via open inbound firewall ports; this practice renders the infrastructure susceptible to automated port sweeps and distributed denial-of-service (DDoS) campaigns. Chronos-DNS addresses this vulnerability by deploying the \texttt{cloudflared} daemon. The container establishes outbound-only connections to Cloudflare's edge network; consequently, the Grafana dashboard is exposed securely with no inbound firewall paths permitted.
+Securing production nodes against external exploits is critical. Traditional architectures expose services via open inbound firewall ports; this practice renders the infrastructure susceptible to automated port sweeps and distributed denial-of-service (DDoS) campaigns. Chronos-DNS addresses this vulnerability by deploying the \texttt{cloudflared} daemon. The container establishes outbound-only connections to Cloudflare's edge network; consequently, the Grafana dashboard is exposed only through the tunnel. Application ports are not exposed on EC2; SSH is open for CI deployment.
 
 % ==============================================================================
 % Section 3: Network Topology
 % ==============================================================================
 \section{Network Topology \& Ingress Security}
-The production host node is hardened using a zero-inbound network perimeter; this design ensures that internal components: such as the database, Prometheus scrapers, and local API listeners, remain completely isolated from public internet exposure.
+The host node is hardened with restricted ingress: application ports are not exposed on EC2; SSH is open for CI deployment. Internal components, such as the database, Prometheus scrapers, and local API listeners, are not reachable from the public internet.
 
 Figure 3 shows the network layout and path for user traffic, scaled as a double-column block.
 
@@ -288,7 +288,7 @@ Figure 3 shows the network layout and path for user traffic, scaled as a double-
     \draw [arrow] (grafana) -- (prom);
     \draw [arrow] (prom) -- (probe);
 \end{tikzpicture}
-\caption{Zero-trust network ingress topology for the Chronos-DNS production deployment. All external researcher access traverses the Cloudflare Edge via outbound-only QUIC/TCP tunnels; no inbound firewall ports are exposed on the hardened EC2 node. Internal services communicate over an isolated Docker bridge network.}
+\caption{Zero-trust network ingress topology for the Chronos-DNS production deployment. All external researcher access traverses the Cloudflare Edge via outbound-only QUIC/TCP tunnels; application ports are not exposed on EC2; SSH is open for CI deployment. Internal services communicate over an isolated Docker bridge network.}
 \end{figure*}
 
 \subsection{Security Control Implementations}
@@ -458,7 +458,7 @@ The empirical results reveal distinct performance profiles across the evaluated 
 % Section 7: Conclusion
 % ==============================================================================
 \section{Conclusions \& Future Work}
-In this study, we presented Chronos-DNS: a distributed, production-grade telemetry fabric designed for the empirical measurement of encrypted DNS protocols. The system successfully addresses the trade-offs of modern DNS security. Future work will expand the geographical distribution of measurement nodes; this will enable the correlation of routing paths, TLS cipher configurations, and localized latency degradation.
+In this study, we presented Chronos-DNS: a proof-of-concept telemetry probe (a single-node probe deployed on AWS EC2 and a Hugging Face Space) designed for the empirical measurement of encrypted DNS protocols. The system successfully addresses the trade-offs of modern DNS security. Future work will expand the geographical distribution of measurement nodes; this will enable the correlation of routing paths, TLS cipher configurations, and localized latency degradation.
 
 % ==============================================================================
 % References
@@ -473,8 +473,6 @@ IETF RFC 8484, ``DNS Queries over HTTPS (DoH)'', 2018.
 IETF RFC 7858, ``Specification for DNS over Transport Layer Security (DoT)'', 2016.
 \bibitem{caida}
 CAIDA Internet Measurement Group, ``Longitudinal Studies on DNS Privacy Adoption'', 2024.
-\bibitem{wide}
-WIDE Project Research Consortium, \url{https://www.wide.ad.jp}.
 \end{thebibliography}
 
 \end{document}
