@@ -153,8 +153,11 @@ resource "aws_instance" "probe" {
   vpc_security_group_ids = [aws_security_group.probe_sg.id]
   key_name               = var.key_pair_name
 
-  # Enable resource termination protection for research stability
-  disable_api_termination = true
+  # EC2 termination protection (on by default).
+  # Must be set to false before `terraform destroy`:
+  #   terraform apply -var="enable_termination_protection=false"
+  #   terraform destroy -var="enable_termination_protection=false"
+  disable_api_termination = var.enable_termination_protection
 
   # User data placeholder to install docker, ansible prerequisites, etc.
   user_data = <<-EOF

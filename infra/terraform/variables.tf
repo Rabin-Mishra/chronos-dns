@@ -52,3 +52,9 @@ variable "key_pair_name" {
   description = "Name of the AWS EC2 key pair to use for SSH access"
   default     = "chronos-dns-key"
 }
+
+variable "enable_termination_protection" {
+  type        = bool
+  description = "Enable EC2 API termination protection on the probe instance. Must be set to false (-var=\"enable_termination_protection=false\") and applied before running terraform destroy."
+  default     = true
+}
